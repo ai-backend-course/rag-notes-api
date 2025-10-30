@@ -1,0 +1,44 @@
+services:
+  api:
+    build: .
+    container_name: notes_api
+    ports: 
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+    env_file:
+      - .env
+    environment:
+      PORT: "8080"
+      USE_EMBEDDING_MOCK: "1"
+      USE_LLM_MOCK: "1"
+    restart: unless-stopped
+    networks:
+      - notes_network
+
+  db: 
+    image: ankane/pgvector
+    container_name: notes_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: notes
+    ports:
+      - "5432:5432"
+    healthcheck:                         
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data  
+    networks:
+      - notes_network
+
+# 👇 networks must be OUTSIDE the 'services:' block
+networks:
+  notes_network:
+    driver: bridge
+

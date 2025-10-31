@@ -11,6 +11,7 @@ import (
 	"notes-api-template/internal/database"
 	"notes-api-template/internal/handlers"
 	"notes-api-template/internal/middleware"
+	"notes-api-template/internal/mocks"
 )
 
 func main() {
@@ -40,6 +41,16 @@ func main() {
 	app.Get("/embeddings/:id", embeddingHandler.GetEmbeddingByID)
 	app.Get("/qa/ask", handlers.AskQuestion)
 	app.Post("qa/answer", handlers.AnswerQuestion)
+	embedder := &mocks.MockEmbedder{}
+	generator := &mocks.MockGenerator{}
+
+	queryHandler := &handlers.QueryHandler{
+		DB:        database.Pool,
+		Embedder:  embedder,
+		Generator: generator,
+	}
+
+	app.Post("/query", queryHandler.HandleQuery)
 
 	port := os.Getenv("PORT")
 	if port == "" {
